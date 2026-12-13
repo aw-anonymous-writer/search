@@ -52,7 +52,15 @@ input:focus { border-color: var(--accent); }
   transition: transform 0.35s, box-shadow 0.35s;
 }
 .work:hover { transform: translateY(-6px); box-shadow: 0 14px 40px rgba(107,76,154,0.12); }
-.work.has-banner { background-size: cover; background-position: center; }
+.work.has-banner {
+  background-size: cover;
+  background-position: center;
+  animation: bannerFloat 12s ease-in-out infinite;
+}
+@keyframes bannerFloat {
+  0%, 100% { background-position: 50% 50%; }
+  50% { background-position: 52% 48%; }
+}
 .work-inner {
   padding: 28px 24px;
   background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.85) 50%, white 100%);
@@ -91,3 +99,7 @@ input:focus { border-color: var(--accent); }
 }
 .menu-overlay.active { opacity: 1; pointer-events: auto; }
 .menu-overlay a { font-size: 1.8rem; margin: 12px; display: block; color: var(--accent); text-decoration: none; }
+
+.banner-cover {
+  animation: bannerFloat 15s ease-in-out infinite;
+}
