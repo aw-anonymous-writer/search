@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>作品詳細 | 匿名の作家さん</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .banner-cover { height: 50vh; background-size: cover; background-position: center; position: relative; }
+    .banner-cover::after { content:''; position:absolute; inset:0; background: linear-gradient(transparent, #03030a); }
+    .content { max-width: 800px; margin: -80px auto 60px; padding: 40px; position: relative; z-index: 2; }
+    .file-block { background: rgba(255,255,255,0.04); border-radius: 16px; padding: 20px; margin: 20px 0; }
+    .file-block h3 { color: #d8b4fe; margin-bottom: 10px; }
+    pre { white-space: pre-wrap; font-size: 0.9rem; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="hamburger"><span></span></div>
+  <div class="menu-overlay">
+    <nav>
+      <a href="https://aw-anonymous-writer.github.io/">公式サイト</a>
+      <a href="index.html">検索に戻る</a>
+    </nav>
+  </div>
+
+  <div id="banner" class="banner-cover"></div>
+  <div class="content" id="content">
+    <p>読み込み中...</p>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if (!id) { document.getElementById('content').innerHTML = '<p>IDが指定されていません</p>'; }
+    else loadDetail(id);
+
+    async function loadDetail(id) {
+      const OWNER = 'aw-anonymous-writer';
+      const REPO = 'novels_lists';
+      const BRANCH = 'main';
+      // Assume structure AWN-XXXX/Y where id = AWN-XXXX-Y
+      const parts = id.split('-');
+      if (parts.length < 3) return;
+      const base = parts.slice(0, -1).join('-'); // AWN-0001
+      const letter = parts[parts.length-1]; // A
+
+      const content = document.getElementById('content');
+      const bannerEl = document.getElementById('banner');
+
+      try {
+        // Banner
+        for (const ext of ['jpg','png','gif']) {
+          const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base}/${letter}/Banner.${ext}`;
+          const res = await fetch(url, {method:'HEAD'});
+          if (res.ok) {
+            bannerEl.style.backgroundImage = `url('${url}')`;
+            break;
+          }
+        }
+
+        // List files
+        const dir = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${base}/${letter}?ref=${BRANCH}`).then(r=>r.json());
+        let html = `<h1>${id}</h1>`;
+        for (const file of dir.filter(f => f.type === 'file')) {
+          if (file.name.startsWith('Banner.')) continue;
+          const raw = await fetch(file.download_url).then(r => r.text());
+          html += `<div class="file-block"><h3>${file.name}</h3><pre>${raw.replace(/</g,'<')}</pre></div>`;
+        }
+        content.innerHTML = html;
+      } catch(e) {
+        content.innerHTML = '<p>読み込みに失敗しました</p>';
+      }
+    }
+
+    // Menu
+    document.querySelector('.hamburger').addEventListener('click', function() {
+      this.classList.toggle('active');
+      document.querySelector('.menu-overlay').classList.toggle('active');
+    });
+  </script>
+</body>
+</html>
