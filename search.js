@@ -6,10 +6,10 @@ const input = document.getElementById('search');
 const resultsEl = document.getElementById('results');
 const statusEl = document.getElementById('status');
 const filterChecks = document.querySelectorAll('.filters input');
+const allCheck = document.querySelector('.filters input[value="all"]');
 
 let allWorks = [];
 let isLoading = true;
-let currentQuery = '';
 
 async function tryFetchJson(url) {
   try {
@@ -39,8 +39,9 @@ async function findBanner(base, letter) {
 }
 
 function getSelectedFields() {
+  if (allCheck && allCheck.checked) return ['all'];
   const selected = [];
-  filterChecks.forEach(cb => { if (cb.checked) selected.push(cb.value); });
+  filterChecks.forEach(cb => { if (cb.checked && cb.value !== 'all') selected.push(cb.value); });
   return selected.length ? selected : ['all'];
 }
 
@@ -62,7 +63,7 @@ function matchesWork(w, q, fields) {
 
 async function loadWorks() {
   try {
-    statusEl.textContent = '最低限の情報を読み込み中...';
+    statusEl.textContent = '読み込み中...';
     const top = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/?ref=${BRANCH}`).then(r => r.json());
     const baseDirs = top.filter(i => i.type === 'dir' && i.name.startsWith('AWN-'));
 
@@ -72,35 +73,23 @@ async function loadWorks() {
       for (const letter of letters.filter(i => i.type === 'dir')) {
         const meta = await tryFetchJson(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base.name}/${letter.name}/_meta.json`);
         if (meta) {
-          minimal.push({
-            ...meta,
-            path: `${base.name}/${letter.name}`,
-            order: meta.order || 999
-          });
+          minimal.push({ ...meta, path: `${base.name}/${letter.name}`, order: meta.order || 999 });
         }
       }
     }
     minimal.sort((a,b) => a.order - b.order);
     allWorks = minimal;
     isLoading = false;
-    statusEl.textContent = `${minimal.length} 件を読み込みました（詳細を追加中）`;
+    statusEl.textContent = `${minimal.length} 件`;
     applyFilter();
 
-    // Background full load
     for (const w of minimal) {
       const [base, letter] = w.path.split('/');
-      const overview = await tryFetchText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base}/${letter}/overview.md`);
-      const intro = await tryFetchText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base}/${letter}/introduction.md`);
-      const banner = await findBanner(base, letter);
-      w.overviewText = overview;
-      w.introductionText = intro;
-      w.bannerUrl = banner;
-      // Placeholder for future character/ability files
-      w.charactersText = '';
-      w.abilitiesText = '';
-      w.otherText = '';
+      w.overviewText = await tryFetchText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base}/${letter}/overview.md`);
+      w.introductionText = await tryFetchText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base}/${letter}/introduction.md`);
+      w.bannerUrl = await findBanner(base, letter);
     }
-    statusEl.textContent = `${minimal.length} 件の詳細を読み込みました`;
+    statusEl.textContent = `${minimal.length} 件（詳細読み込み完了）`;
     applyFilter();
   } catch (e) {
     console.error(e);
@@ -110,7 +99,6 @@ async function loadWorks() {
 
 function applyFilter() {
   const q = input.value.trim();
-  currentQuery = q;
   const fields = getSelectedFields();
   const filtered = allWorks.filter(w => matchesWork(w, q, fields));
   render(filtered);
@@ -123,7 +111,7 @@ function render(list) {
   }
   resultsEl.innerHTML = list.map(w => {
     const detailLink = `<a href="data_info.html?id=${encodeURIComponent(w.id)}" class="detail-btn">詳細を見る</a>`;
-    const bannerStyle = w.bannerUrl ? `background-image: linear-gradient(rgba(255,255,255,0.3), rgba(255,255,255,0.7)), url('${w.bannerUrl}'); background-size:cover; background-position:center;` : '';
+    const bannerStyle = w.bannerUrl ? `background-image: linear-gradient(rgba(255,255,255,0.35), rgba(255,255,255,0.75)), url('${w.bannerUrl}'); background-size:cover; background-position:center;` : '';
     const displayTitle = w.shortTitle || w.title || w.id;
     return `<div class="work ${w.bannerUrl?'has-banner':''}" style="${bannerStyle}">
       <div class="work-inner">
@@ -147,14 +135,31 @@ function render(list) {
   });
 }
 
-input.addEventListener('input', () => {
-  if (isLoading && input.value.trim()) {
-    // During loading, still filter what we have + note priority
-    statusEl.textContent = '読み込み中に検索中（優先的に反映）';
+// All checkbox logic
+if (allCheck) {
+  allCheck.addEventListener('change', () => {
+    filterChecks.forEach(cb => {
+      if (cb !== allCheck) cb.checked = allCheck.checked;
+    });
+    applyFilter();
+  });
+}
+filterChecks.forEach(cb => {
+  if (cb !== allCheck) {
+    cb.addEventListener('change', () => {
+      if (!cb.checked) allCheck.checked = false;
+      else {
+        const others = Array.from(filterChecks).filter(c => c !== allCheck);
+        if (others.every(c => c.checked)) allCheck.checked = true;
+      }
+      applyFilter();
+    });
   }
-  applyFilter();
 });
 
-filterChecks.forEach(cb => cb.addEventListener('change', applyFilter));
+input.addEventListener('input', () => {
+  if (isLoading && input.value.trim()) statusEl.textContent = '読み込み中に検索中';
+  applyFilter();
+});
 
 loadWorks();
