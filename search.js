@@ -14,6 +14,28 @@ async function fetchJson(url) {
   return res.json();
 }
 
+async function tryFetchJson(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function findBanner(baseName, letterName) {
+  const exts = ['jpg', 'png', 'gif', 'webp'];
+  for (const ext of exts) {
+    const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${baseName}/${letterName}/Banner.${ext}`;
+    try {
+      const res = await fetch(url, { method: 'HEAD' });
+      if (res.ok) return url;
+    } catch {}
+  }
+  return null;
+}
+
 async function loadWorks() {
   try {
     statusEl.textContent = '読み込み中...';
@@ -24,13 +46,21 @@ async function loadWorks() {
     for (const base of baseDirs) {
       const letters = await fetchJson(base.url);
       for (const letter of letters.filter(i => i.type === 'dir')) {
-        try {
-          const metaUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base.name}/${letter.name}/_meta.json`;
-          const meta = await fetchJson(metaUrl);
-          works.push(meta);
-        } catch (e) {
-          // no _meta.json, skip
-        }
+        const metaUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base.name}/${letter.name}/_meta.json`;
+        const meta = await tryFetchJson(metaUrl);
+        if (!meta) continue;
+
+        const links = await tryFetchJson(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base.name}/${letter.name}/links.json`) || {};
+        const bannerCfg = await tryFetchJson(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${base.name}/${letter.name}/banner.json`) || {};
+        const bannerUrl = await findBanner(base.name, letter.name);
+
+        works.push({
+          ...meta,
+          links,
+          bannerCfg,
+          bannerUrl,
+          path: `${base.name}/${letter.name}`
+        });
       }
     }
 
@@ -40,47 +70,61 @@ async function loadWorks() {
     render(works);
   } catch (err) {
     console.error(err);
-    statusEl.textContent = '読み込みに失敗しました。リポジトリ構造を確認してください。';
+    statusEl.textContent = '読み込みに失敗しました。';
   }
 }
 
 function render(list) {
   if (!list.length) {
-    resultsEl.innerHTML = '<p style="text-align:center;color:#b0b0c0;">該当する作品がありません</p>';
+    resultsEl.innerHTML = '<p class="empty">該当する作品がありません</p>';
     return;
   }
   resultsEl.innerHTML = list.map(w => {
     const tags = (w.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
-    const special = w.specialSiteUrl ? `<a href="${w.specialSiteUrl}">特設サイト</a>` : '';
-    const contest = w.contest ? `<div class="meta">${w.contest}</div>` : '';
+    const kakuyomu = w.links?.kakuyomu || w.kakuyomuUrl;
+    const special = w.links?.specialSite || w.specialSiteUrl;
+    const overlay = w.bannerCfg?.overlayOpacity ?? 0.42;
+    const pos = w.bannerCfg?.objectPosition || 'center';
+    const bannerStyle = w.bannerUrl
+      ? `background-image: linear-gradient(rgba(0,0,0,${overlay}), rgba(0,0,0,${overlay})), url('${w.bannerUrl}'); background-size: cover; background-position: ${pos};`
+      : '';
     return `
-      <div class="work">
-        <h3>${w.id || w.baseId + '-' + w.variant}</h3>
-        <h4>${w.shortTitle || w.title}</h4>
-        <p>${w.synopsis || ''}</p>
-        <div class="meta">${w.genre || ''} · ${w.status || ''}</div>
-        ${contest}
-        <div class="tags">${tags}</div>
-        <div style="margin-top:14px;">
-          ${w.kakuyomuUrl ? `<a href="${w.kakuyomuUrl}" target="_blank">カクヨムで読む</a>` : ''}
-          ${special}
+      <div class="work ${w.bannerUrl ? 'has-banner' : ''}" data-path="${w.path}" style="${bannerStyle}">
+        <div class="work-inner">
+          <h3>${w.id || ''}</h3>
+          <h4>${w.shortTitle || w.title || ''}</h4>
+          <p>${w.synopsis || ''}</p>
+          <div class="meta">${w.genre || ''} · ${w.status || ''}</div>
+          ${w.contest ? `<div class="meta contest">${w.contest}</div>` : ''}
+          <div class="tags">${tags}</div>
+          <div class="links">
+            ${kakuyomu ? `<a href="${kakuyomu}" target="_blank">カクヨムで読む</a>` : ''}
+            ${special ? `<a href="${special}">特設サイト</a>` : ''}
+          </div>
         </div>
       </div>
     `;
   }).join('');
+
+  // Mouse-follow parallax for banners
+  document.querySelectorAll('.work.has-banner').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
+      const y = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
+      card.style.backgroundPosition = `calc(50% + ${x}px) calc(50% + ${y}px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.backgroundPosition = '';
+    });
+  });
 }
 
 input.addEventListener('input', () => {
   const q = input.value.toLowerCase().trim();
-  if (!q) {
-    render(allWorks);
-    return;
-  }
+  if (!q) { render(allWorks); return; }
   const filtered = allWorks.filter(w => {
-    const hay = [
-      w.id, w.baseId, w.variant, w.title, w.shortTitle, w.genre, w.synopsis,
-      ...(w.tags || [])
-    ].filter(Boolean).join(' ').toLowerCase();
+    const hay = [w.id, w.title, w.shortTitle, w.genre, w.synopsis, ...(w.tags || [])].filter(Boolean).join(' ').toLowerCase();
     return hay.includes(q);
   });
   render(filtered);
