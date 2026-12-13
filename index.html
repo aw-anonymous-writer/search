@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>作品検索 | 匿名の作家さん</title>
   <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <header>
     <a href="https://aw-anonymous-writer.github.io/" class="back">← 公式サイトへ</a>
     <h1>作品検索</h1>
+    <p class="sub">novels_lists から動的に読み取り</p>
   </header>
   <div class="search-box">
-    <input type="text" id="search" placeholder="管理番号、タイトル、ジャンルで検索...">
+    <input type="text" id="search" placeholder="管理番号、タイトル、ジャンル、タグで検索...">
   </div>
+  <div id="status" class="status">読み込み中...</div>
   <div id="results" class="results"></div>
-  <script src="works.js"></script>
   <script src="search.js"></script>
 </body>
 </html>
