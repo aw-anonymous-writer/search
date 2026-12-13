@@ -6,14 +6,6 @@
   <title>作品検索 | 匿名の作家さん</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    .hamburger { position:fixed; top:20px; right:20px; z-index:200; width:50px; height:50px; background:rgba(216,180,254,0.15); border:1px solid #d8b4fe; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-    .hamburger span, .hamburger span:before, .hamburger span:after { content:''; display:block; width:22px; height:2px; background:#d8b4fe; position:relative; }
-    .hamburger span:before { position:absolute; top:-7px; } .hamburger span:after { position:absolute; top:7px; }
-    .menu-overlay { position:fixed; inset:0; background:rgba(3,3,10,0.95); z-index:150; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:0.4s; }
-    .menu-overlay.active { opacity:1; pointer-events:auto; }
-    .menu-overlay a { font-size:2rem; margin:15px; display:block; color:#f8fafc; text-decoration:none; }
-  </style>
 </head>
 <body>
   <div class="hamburger"><span></span></div>
@@ -24,14 +16,30 @@
     </nav>
   </div>
 
-  <header style="text-align:center; padding:80px 20px 20px;">
-    <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-size:2.4rem; background:linear-gradient(120deg,#ff79c6,#bd93f9); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">作品検索</h1>
+  <header style="text-align:center; padding:90px 20px 10px;">
+    <h1 style="font-family:'Zen Maru Gothic',sans-serif; font-size:2.6rem; color:#6b4c9a;">作品検索</h1>
+    <p style="color:#5c4a42;">管理番号・タイトル・概要などで検索できます</p>
   </header>
+
   <div class="search-box">
-    <input type="text" id="search" placeholder="管理番号・タイトル・ジャンルで検索">
+    <input type="text" id="search" placeholder="検索ワードを入力...">
   </div>
+
+  <div class="filters" style="text-align:center; margin-bottom:24px; font-size:0.9rem;">
+    <label><input type="checkbox" value="all" checked> すべて</label>
+    <label><input type="checkbox" value="title"> タイトル</label>
+    <label><input type="checkbox" value="id"> 管理番号</label>
+    <label><input type="checkbox" value="overview"> 概要</label>
+    <label><input type="checkbox" value="characters"> キャラクター</label>
+    <label><input type="checkbox" value="abilities"> 能力</label>
+    <label><input type="checkbox" value="genre"> ジャンル</label>
+    <label><input type="checkbox" value="tags"> タグ</label>
+    <label><input type="checkbox" value="other"> その他</label>
+  </div>
+
   <div id="status" class="status"></div>
   <div id="results" class="results"></div>
+
   <script src="search.js"></script>
   <script>
     document.querySelector('.hamburger').onclick = function() {
