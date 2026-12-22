@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>作品検索 | 匿名の作家さん</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <button class="theme-toggle" aria-label="テーマ切り替え">☀️</button>
+  <div class="hamburger"><span></span></div>
+  <div class="menu-overlay">
+    <nav>
+      <a href="https://aw-anonymous-writer.github.io/">公式サイト</a>
+      <a href="index.html">検索</a>
+    </nav>
+  </div>
+
+  <header>
+    <h1>作品検索</h1>
+    <p>管理番号・タイトル・概要などで検索できます</p>
+  </header>
+
+  <div class="search-box">
+    <input type="text" id="search" placeholder="物語のキーワードを入力...">
+  </div>
+
+  <div class="filters">
+    <label><input type="checkbox" value="all" checked> すべて</label>
+    <label><input type="checkbox" value="title"> タイトル</label>
+    <label><input type="checkbox" value="id"> 管理番号</label>
+    <label><input type="checkbox" value="overview"> 概要</label>
+    <label><input type="checkbox" value="characters"> キャラクター</label>
+    <label><input type="checkbox" value="abilities"> 能力</label>
+    <label><input type="checkbox" value="genre"> ジャンル</label>
+    <label><input type="checkbox" value="tags"> タグ</label>
+    <label><input type="checkbox" value="other"> その他</label>
+  </div>
+
+  <div class="view-switcher">
+    <button data-view="list" class="active">グリッド（横）</button>
+    <button data-view="square">グリッド（正方形）</button>
+    <button data-view="table">表</button>
+  </div>
+
+  <div id="status" class="status"></div>
+  <div id="results" class="results list-grid"></div>
+
+  <script src="search.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toggle = document.querySelector('.theme-toggle');
+      const html = document.documentElement;
+      const saved = localStorage.getItem('theme') || 'light';
+      html.setAttribute('data-theme', saved);
+      if (toggle) {
+        toggle.textContent = saved === 'dark' ? '🌙' : '☀️';
+        toggle.addEventListener('click', () => {
+          const current = html.getAttribute('data-theme');
+          const next = current === 'dark' ? 'light' : 'dark';
+          html.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+          toggle.textContent = next === 'dark' ? '🌙' : '☀️';
+        });
+      }
+
+      const ham = document.querySelector('.hamburger');
+      const overlay = document.querySelector('.menu-overlay');
+      if (ham && overlay) {
+        ham.addEventListener('click', () => {
+          ham.classList.toggle('active');
+          overlay.classList.toggle('active');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
